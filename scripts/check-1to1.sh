@@ -12,7 +12,17 @@ FAIL=0
 : > /tmp/slugs
 ok(){ echo "PASS  $*"; }
 bad(){ echo "FAIL  $*"; FAIL=1; }
-get(){ curl -sS -L -A "$UA" -m 30 -o /tmp/body -w '%{http_code}' "$1" 2>/dev/null || echo 000; }
+warn(){ echo "WARN  $*"; }
+# Fetch a URL and print its status code. Retries up to 3 times when there is no answer at all
+# (000 = timeout / network blip) or a 5xx, so one slow moment doesn't raise a false alarm.
+get(){
+  local c n
+  for n in 1 2 3; do
+    c=$(curl -sS -L -A "$UA" -m 30 -o /tmp/body -w '%{http_code}' "$1" 2>/dev/null); c=${c:-000}; c=${c:0:3}
+    case "$c" in 000|5??) [ $n -lt 3 ] && sleep 10;; *) break;; esac
+  done
+  echo "$c"
+}
 
 # 1. Booking pages load
 for u in $MAIN/book-aisha $MAIN/book-aisha-clients $MAIN/book-aisha-confirmed $PORTAL/book-aisha $PORTAL/book-aisha-clients $PORTAL/book-aisha-confirmed; do
@@ -31,7 +41,10 @@ curl -sS -m 30 https://raw.githubusercontent.com/MonosTeam/monos-portal/main/src
 # Cal.com answers 404 for an event that doesn't exist (its "page does not exist" screen).
 # Its pages always contain that text in their scripts, so the status code is what we check;
 # a made-up slug must still give 404, proving the check can tell the difference.
-c=$(get "$CAL/monos-healthcheck-no-such-event"); [ "$c" = 404 ] && ok "Cal.com reports missing events as 404" || bad "Cal.com check unreliable: unknown event gave $c"
+# If Cal.com gives no answer at all (000) for this test page, that's a network blip, not a broken
+# booking flow: warn only. The real event links below still have to pass.
+c=$(get "$CAL/monos-healthcheck-no-such-event")
+case "$c" in 404) ok "Cal.com reports missing events as 404";; 000) warn "Cal.com control test got no answer (timeout), skipped";; *) bad "Cal.com check unreliable: unknown event gave $c";; esac
 for s in $(sort -u /tmp/slugs); do
   c=$(get "$CAL/$s")
   [ "$c" = 200 ] && ok "Cal.com $s" || bad "Cal.com $CAL/$s is broken ($c)"
