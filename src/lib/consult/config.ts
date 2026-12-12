@@ -31,9 +31,9 @@ export const CONSULT_CLIENTS: Record<string, ConsultClient> = {
     slug: "omar",
     clientName: "Omar",
     businessLabel: "Brand & Marketing Consultation",
-    formDueISO: "2026-12-13T18:00:00Z", // Sun 13 Dec 2026, 6pm UK (GMT)
-    meetingStartISO: "2026-12-14T09:00:00Z", // Mon 14 Dec 2026, 9:00 UK, in person
-    meetingEndISO: "2026-12-14T09:45:00Z",
+    formDueISO: "2026-12-14T11:00:00Z", // Mon 14 Dec 2026, 11am UK (GMT)
+    meetingStartISO: "2026-12-15T10:00:00Z", // Tue 15 Dec 2026, 10:00 UK, in person
+    meetingEndISO: "2026-12-15T10:45:00Z",
     meetingTitle: "Brand & Marketing Consultation with Aisha Ansari",
     host: "Aisha Ansari, Founder & CEO, MONOS Group",
     location: "Sofia Patisserie",
