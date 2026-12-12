@@ -20,7 +20,7 @@ export async function updateConsultState(form: FormData) {
   }
   await saveState(slug, state);
   revalidatePath("/admin/consultations");
-  revalidatePath(`/consult/${slug}`);
+  revalidatePath(`/consult/${slug}`, "layout");
 }
 
 // Creates the client's normal MONOS portal login WITHOUT sending any email (Aisha contacts clients herself).
@@ -44,4 +44,49 @@ export async function createConsultLogin(form: FormData) {
   await saveState(slug, state);
   revalidatePath("/admin/consultations");
   revalidatePath("/admin");
+}
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || undefined;
+
+// Stage 3: publish the agreement for the client to sign (or reset a signature).
+export async function updateAgreement(form: FormData) {
+  await requireAdmin();
+  const slug = String(form.get("slug"));
+  if (!CONSULT_CLIENTS[slug]) throw new Error("Unknown client");
+  const state = await getState(slug);
+  const prev = state.agreement ?? {};
+  const reset = form.get("resetSignature") === "on";
+  state.agreement = {
+    ready: form.get("ready") === "on",
+    title: str(form, "title"),
+    body: str(form, "body"),
+    fileUrl: str(form, "fileUrl"),
+    signedName: reset ? undefined : prev.signedName,
+    signedAt: reset ? undefined : prev.signedAt,
+    signedEmail: reset ? undefined : prev.signedEmail,
+  };
+  await saveState(slug, state);
+  revalidatePath("/admin/consultations");
+  revalidatePath(`/consult/${slug}`, "layout");
+}
+
+// Stage 4: amount + payment link. Only Aisha marks it paid (never the client).
+export async function updatePayment(form: FormData) {
+  await requireAdmin();
+  const slug = String(form.get("slug"));
+  if (!CONSULT_CLIENTS[slug]) throw new Error("Unknown client");
+  const state = await getState(slug);
+  const prev = state.payment ?? {};
+  const paid = form.get("paid") === "on";
+  state.payment = {
+    ready: form.get("ready") === "on",
+    amount: str(form, "amount"),
+    description: str(form, "description"),
+    link: str(form, "link"),
+    bankNote: str(form, "bankNote"),
+    paidAt: paid ? prev.paidAt ?? new Date().toISOString() : undefined,
+  };
+  await saveState(slug, state);
+  revalidatePath("/admin/consultations");
+  revalidatePath(`/consult/${slug}`, "layout");
 }
