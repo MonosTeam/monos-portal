@@ -61,7 +61,7 @@ export default async function ConsultOverview({ params }: { params: Promise<{ sl
           <div className="mg-card-h"><h3>Next step</h3></div>
           {!sub ? (
             <>
-              <p style={{ margin: 0 }}>Complete your consultation form by <b>{due}</b> so Aisha can prepare your strategy before the meeting. It&apos;s mostly tap-to-answer and takes about 8 minutes.</p>
+              <p style={{ margin: 0 }}>Complete your consultation form by <b>{due}</b> so Aisha can prepare your strategy before the meeting. It&apos;s mostly tap-to-answer and takes about 10 minutes.</p>
               <Link href={`/consult/${slug}/form`} className="mg-btn primary lg block" style={{ marginTop: 16 }}>{draft ? "Continue your form" : "Start your form"}</Link>
             </>
           ) : next ? (
