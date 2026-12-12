@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { randomBytes } from "crypto";
 import { createServiceClient } from "@/lib/supabase-server";
 import { requireAdmin } from "@/lib/data";
 import { CONSULT_CLIENTS } from "@/lib/consult/config";
@@ -23,26 +23,24 @@ export async function updateConsultState(form: FormData) {
   revalidatePath(`/consult/${slug}`);
 }
 
-// Gives the client a normal MONOS portal login (Supabase invite email → set password → /login),
-// exactly like website clients, then routes them to their consultation after sign-in.
-export async function inviteConsultClient(form: FormData) {
+// Creates the client's normal MONOS portal login WITHOUT sending any email (Aisha contacts clients herself).
+// A temporary password is generated and shown to the admin; the client signs in at /login and can change it at /set-password.
+export async function createConsultLogin(form: FormData) {
   await requireAdmin();
   const slug = String(form.get("slug"));
   const c = CONSULT_CLIENTS[slug];
   if (!c) throw new Error("Unknown client");
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Enter a valid email");
-  const origin = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL!;
-  const db = createServiceClient();
-  const { error } = await db.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: c.clientName },
-    redirectTo: `${origin}/auth/callback?next=/set-password`,
-  });
-  // Already registered: they just sign in at /login with their existing password or a sign-in link.
-  if (error && !/already been registered/i.test(error.message)) throw new Error(error.message);
   const state = await getState(slug);
+  const db = createServiceClient();
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  const password = Array.from(randomBytes(12), (b) => alphabet[b % alphabet.length]).join("");
+  const { error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: c.clientName } });
+  if (error && !/already been registered|already exists/i.test(error.message)) throw new Error(error.message);
   state.email = email;
-  state.invitedAt = new Date().toISOString();
+  state.loginCreatedAt = new Date().toISOString();
+  state.tempPassword = error ? undefined : password; // existing accounts keep their own password
   await saveState(slug, state);
   revalidatePath("/admin/consultations");
   revalidatePath("/admin");
