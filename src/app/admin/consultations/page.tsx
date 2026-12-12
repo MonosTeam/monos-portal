@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/data";
 import { CONSULT_CLIENTS, fmtUK } from "@/lib/consult/config";
 import { answersToHtml, getDraft, getState, getSubmission, meetingLine, signedUrls } from "@/lib/consult/server";
-import { inviteConsultClient, updateConsultState } from "./actions";
+import { createConsultLogin, updateConsultState } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -26,18 +26,29 @@ export default async function ConsultationsAdmin() {
             <div>
               <h2 className="font-display uppercase text-2xl tracking-wide">{c.clientName}{shown?.answers.business_name ? ` · ${String(shown.answers.business_name)}` : ""}</h2>
               <p className="text-sm text-muted">Meeting: {meetingLine(c)} · Form due {fmtUK(c.formDueISO, { weekday: "short", day: "numeric", month: "short", hour: "numeric", hour12: true })}</p>
-              <p className="text-sm text-muted">Login: {state.email ? <b className="text-ink">{state.email}</b> : <span className="text-warn">no email yet</span>}{state.invitedAt ? ` · invite sent ${fmtUK(state.invitedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}</p>
+              <p className="text-sm text-muted">Login: {state.email ? <b className="text-ink">{state.email}</b> : <span className="text-warn">no email yet</span>}{state.loginCreatedAt ? ` · login created ${fmtUK(state.loginCreatedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}</p>
             </div>
             <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${sub ? "bg-ok/15 text-ok" : draft ? "bg-highlight/15 text-highlight" : "bg-field text-muted"}`}>
               {sub ? `Submitted ${fmtUK(sub.submittedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : draft ? `Draft saved ${fmtUK(draft.savedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Not started"}
             </span>
           </div>
 
-          <form action={inviteConsultClient} className="flex flex-wrap items-end gap-3 rounded-2xl border border-line p-4">
+          <form action={createConsultLogin} className="space-y-3 rounded-2xl border border-line p-4">
             <input type="hidden" name="slug" value={c.slug} />
-            <div className="flex-1 min-w-60"><label className="label">{c.clientName}&apos;s email (their portal login)</label><input name="email" type="email" required className="input" defaultValue={state.email ?? ""} /></div>
-            <button className="btn">{state.invitedAt ? "Save & resend invite" : "Send login invite"}</button>
-            <a href={`/consult/${c.slug}`} className="btn-ghost">View as client</a>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex-1 min-w-60"><label className="label">{c.clientName}&apos;s email (their portal login)</label><input name="email" type="email" required className="input" defaultValue={state.email ?? ""} /></div>
+              <button className="btn">{state.loginCreatedAt ? "Update login" : "Create login"}</button>
+              <a href={`/consult/${c.slug}`} className="btn-ghost">View as client</a>
+            </div>
+            <p className="text-xs text-muted">No email is sent. Send the details below to {c.clientName} yourself.</p>
+            {state.email && state.loginCreatedAt && (
+              <div className="rounded-xl bg-field border border-line p-3 text-sm space-y-1">
+                <p>Sign in: <b>{(process.env.NEXT_PUBLIC_SITE_URL || "https://monos-portal.netlify.app") + "/login"}</b></p>
+                <p>Email: <b>{state.email}</b></p>
+                <p>Password: {state.tempPassword ? <b className="font-mono">{state.tempPassword}</b> : <span className="text-muted">their existing portal password (or &quot;Email me a sign-in link&quot;)</span>}</p>
+                <p className="text-muted text-xs">They can change the password after signing in at /set-password.</p>
+              </div>
+            )}
           </form>
 
           <form action={updateConsultState} className="space-y-4 rounded-2xl border border-line p-4">

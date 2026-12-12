@@ -53,7 +53,7 @@ export default async function AdminHome() {
                   <td className="px-5 py-3"><Link href={`/admin/consultations#${c.slug}`} className="font-medium hover:text-brand">{c.clientName}{(sub ?? draft)?.answers.business_name ? ` · ${String((sub ?? draft)!.answers.business_name)}` : ""}</Link><div className="text-muted">{c.businessLabel}</div></td>
                   <td className="px-3 whitespace-nowrap">{fmtUK(c.meetingStartISO, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
                   <td className="px-3 whitespace-nowrap">{sub ? <span className="text-ok">✓ Submitted</span> : draft ? <span className="text-highlight">In progress</span> : "Not started"}</td>
-                  <td className="px-3 whitespace-nowrap">{state.email ? (state.invitedAt ? "Invited" : "Email set") : <span className="text-warn">Add email</span>}</td>
+                  <td className="px-3 whitespace-nowrap">{state.loginCreatedAt ? "Login ready" : <span className="text-warn">Create login</span>}</td>
                 </tr>
               ))}
             </tbody>

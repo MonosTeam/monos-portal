@@ -39,7 +39,8 @@ export type ConsultState = {
   meetingLink?: string;
   meetingNote?: string;
   email?: string;
-  invitedAt?: string;
+  loginCreatedAt?: string;
+  tempPassword?: string; // admin-only (state.json is private, service-role only)
 };
 export type Submission = { submittedAt: string; answers: Answers; files: { path: string; name: string }[] };
 
