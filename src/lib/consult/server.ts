@@ -41,7 +41,31 @@ export type ConsultState = {
   email?: string;
   loginCreatedAt?: string;
   tempPassword?: string; // admin-only (state.json is private, service-role only)
+  agreement?: Agreement;
+  payment?: Payment;
 };
+// Stage 3: Aisha publishes the agreement after the consultation; the client reads it and signs by typing their name.
+export type Agreement = { ready?: boolean; title?: string; body?: string; fileUrl?: string; signedName?: string; signedAt?: string; signedEmail?: string };
+// Stage 4: Aisha sets the amount and a payment link. It only counts as paid when Aisha marks it paid (never on a client click).
+export type Payment = { ready?: boolean; amount?: string; description?: string; link?: string; bankNote?: string; paidAt?: string };
+
+export type Stage = { id: "form" | "meeting" | "agreement" | "payment" | "strategy"; title: string; href: string; state: "done" | "now" | "locked"; detail: string };
+
+export function journey(c: ConsultClient, state: ConsultState, submitted: boolean, drafted: boolean): Stage[] {
+  const base = `/consult/${c.slug}`;
+  const meetingDone = Date.now() > new Date(c.meetingEndISO).getTime();
+  const a = state.agreement ?? {};
+  const p = state.payment ?? {};
+  const unlocked = c.locked.filter((l) => state.unlocked[l.id]).length;
+  const list = [
+    { id: "form", title: "Consultation form", href: `${base}/form`, done: submitted, open: true, detail: submitted ? "Submitted, thank you" : drafted ? "In progress, about 8 minutes" : "About 8 minutes" },
+    { id: "meeting", title: "Consultation call", href: `${base}/meeting`, done: meetingDone, open: true, detail: `${fmtUK(c.meetingStartISO, { weekday: "short", day: "numeric", month: "short" })}, ${fmtUK(c.meetingStartISO, { hour: "2-digit", minute: "2-digit" })}` },
+    { id: "agreement", title: "Agreement", href: `${base}/agreement`, done: !!a.signedAt, open: !!a.ready, detail: a.signedAt ? `Signed ${fmtUK(a.signedAt, { day: "numeric", month: "short" })}` : a.ready ? "Ready to sign" : "Unlocks after your consultation" },
+    { id: "payment", title: "Payment", href: `${base}/payment`, done: !!p.paidAt, open: !!p.ready && !!a.signedAt, detail: p.paidAt ? "Paid, thank you" : p.ready && a.signedAt ? `${p.amount ?? ""} due`.trim() : "Unlocks once your agreement is signed" },
+    { id: "strategy", title: "Your strategy", href: `${base}/strategy`, done: c.locked.length > 0 && unlocked === c.locked.length, open: unlocked > 0, detail: unlocked ? `${unlocked} of ${c.locked.length} sections ready` : "Unlocks after payment" },
+  ] as const;
+  return list.map((x) => ({ id: x.id, title: x.title, href: x.href, state: x.done ? "done" : x.open ? "now" : "locked", detail: x.detail }));
+}
 export type Submission = { submittedAt: string; answers: Answers; files: { path: string; name: string }[] };
 
 async function readJson<T>(path: string): Promise<T | null> {
@@ -101,7 +125,7 @@ export function answersToHtml(answers: Answers, files: { name: string; url: stri
       if (f.type === "files") {
         html += `<p style="margin:6px 0"><b>${esc(f.label)}</b><br>${files.length ? files.map((x) => x.url ? `<a href="${esc(x.url)}">${esc(x.name)}</a>` : esc(x.name)).join("<br>") : "<i>None uploaded</i>"}</p>`;
       } else if (f.type === "repeat") {
-        const rows = ((answers[f.id] as Record<string, string>[]) ?? []).filter((r) => Object.values(r ?? {}).some((x) => String(x ?? "").trim()));
+        const rows = ((answers[f.id] as Record<string, unknown>[]) ?? []).filter((r) => Object.values(r ?? {}).some((x) => (Array.isArray(x) ? x.length > 0 : String(x ?? "").trim())));
         if (!rows.length) html += `<p style="margin:6px 0"><i>No ${esc(f.label.toLowerCase())} added</i></p>`;
         rows.forEach((r, i) => {
           html += `<div style="border-left:3px solid #d23b2c;padding:4px 0 4px 12px;margin:10px 0"><b>${esc(f.itemLabel)} ${i + 1}</b>`;

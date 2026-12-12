@@ -5,12 +5,12 @@ import { FORM, requiredMissing, type Answers, type Field } from "@/lib/consult/c
 import { getUploadUrl, saveDraft, submitConsultation } from "../../actions";
 
 type FileRef = { path: string; name: string };
-type Row = Record<string, string>;
+type Row = Record<string, unknown>;
 
 export function ConsultForm({ initialAnswers, initialFiles, submittedAt, backHref, slug, readOnly = false }: { initialAnswers: Answers; initialFiles: FileRef[]; submittedAt: string | null; backHref: string; slug: string; readOnly?: boolean }) {
   const [answers, setAnswers] = useState<Answers>(() => {
     const a = { ...initialAnswers };
-    for (const s of FORM) for (const f of s.fields) if (f.type === "repeat" && !Array.isArray(a[f.id])) a[f.id] = Array.from({ length: Math.max(f.min, 1) }, () => ({}));
+    for (const s of FORM) for (const f of s.fields) if (f.type === "repeat" && !Array.isArray(a[f.id])) a[f.id] = Array.from({ length: f.min }, () => ({}));
     return a;
   });
   const [files, setFiles] = useState<FileRef[]>(initialFiles);
@@ -18,7 +18,7 @@ export function ConsultForm({ initialAnswers, initialFiles, submittedAt, backHre
   const [saved, setSaved] = useState<string>(submittedAt ? "Submitted" : "");
   const [upload, setUpload] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
-  const [done, setDone] = useState<null | "ok">(null);
+  const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -32,7 +32,7 @@ export function ConsultForm({ initialAnswers, initialFiles, submittedAt, backHre
     timer.current = setTimeout(async () => {
       try { await saveDraft(slug, answers, files); setSaved(`Saved ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`); }
       catch { setSaved("Not saved, check your connection"); }
-    }, 1500);
+    }, 1200);
   }, [answers, files, slug, readOnly]);
 
   async function onFiles(list: FileList | null) {
@@ -61,142 +61,144 @@ export function ConsultForm({ initialAnswers, initialFiles, submittedAt, backHre
     setBusy(true);
     try {
       const r = await submitConsultation(slug, answers, files);
-      if (!r.ok) setMissing(r.missing); else { setDone("ok"); setSaved("Submitted"); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      if (!r.ok) setMissing(r.missing); else { setDone(true); setSaved("Submitted"); window.scrollTo({ top: 0, behavior: "smooth" }); }
     } catch (e) { setMissing([(e as Error).message]); }
     setBusy(false);
   }
 
+  const go = (i: number) => { setStep(i); window.scrollTo({ top: 0 }); };
+
   if (done) return (
-    <div className="card mt-8 border-ok/60 text-center py-12">
-      <p className="text-5xl">✓</p>
-      <h2 className="font-display uppercase text-3xl tracking-wide mt-4">Thank you, it&apos;s with Aisha</h2>
-      <p className="text-muted mt-3 max-w-md mx-auto">Aisha will review everything before your consultation. You can update your answers at any time before the meeting.</p>
-      <div className="flex gap-3 justify-center mt-6"><a href={backHref} className="btn">Back to portal</a><button className="btn-ghost" onClick={() => setDone(null)}>Edit answers</button></div>
-    </div>
+    <section className="mg-card mg-lock" style={{ marginTop: 18 }}>
+      <span className="ic" style={{ background: "var(--green)", color: "#fff", borderColor: "var(--green)" }}>✓</span>
+      <h3 style={{ fontSize: 20 }}>Thank you, it&apos;s with Aisha</h3>
+      <p className="muted" style={{ margin: 0, maxWidth: 420 }}>Aisha will review everything before your consultation. You can update your answers any time before the call.</p>
+      <div style={{ display: "flex", gap: 10, marginTop: 8 }}><a href={backHref} className="mg-btn primary">Back to overview</a><button className="mg-btn" onClick={() => setDone(false)}>Edit answers</button></div>
+    </section>
   );
 
   const section = FORM[step];
+  const sectionMissing = (i: number) => requiredMissing(answers, [FORM[i]]).length > 0;
   return (
-    <div className="mt-8">
+    <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 16 }}>
       {missing.length > 0 && (
-        <div className="card border-bad/60 mb-6">
-          <p className="font-bold text-bad">Almost there. Please complete:</p>
-          <ul className="text-sm mt-2 list-disc pl-5 space-y-0.5">{missing.slice(0, 12).map((m) => <li key={m}>{m}</li>)}</ul>
-          {missing.length > 12 && <p className="text-sm text-muted mt-1">…and {missing.length - 12} more</p>}
+        <div className="mg-alert red">
+          <b>Almost there. Please complete:</b>
+          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>{missing.slice(0, 10).map((m) => <li key={m}>{m}</li>)}</ul>
         </div>
       )}
-      <nav className="flex gap-1.5 overflow-x-auto pb-2" aria-label="Form sections">
+      <div className="mg-tabs" role="tablist">
         {FORM.map((s, i) => (
-          <button key={s.id} onClick={() => setStep(i)} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wider border ${i === step ? "bg-brand border-brand text-white" : "border-line text-muted hover:text-ink"}`}>
-            {String(i + 1).padStart(2, "0")} {s.title}
-          </button>
+          <button key={s.id} onClick={() => go(i)} className={i === step ? "on" : !sectionMissing(i) ? "ok" : ""}>{!sectionMissing(i) && i !== step ? "✓ " : `${i + 1}. `}{s.title}</button>
         ))}
-      </nav>
-      <div className="h-1 rounded-full bg-field mt-3 overflow-hidden"><div className="h-full bg-brand transition-all" style={{ width: `${((step + 1) / FORM.length) * 100}%` }} /></div>
+      </div>
+      <div className="mg-progress"><div style={{ width: `${((step + 1) / FORM.length) * 100}%` }} /></div>
 
-      <section className="card mt-6">
-        <p className="font-display text-5xl text-brand/80 leading-none">{String(step + 1).padStart(2, "0")}</p>
-        <h2 className="font-display uppercase text-3xl tracking-wide mt-3">{section.title}</h2>
-        {section.intro && <p className="text-muted mt-2">{section.intro}</p>}
-        <div className="mt-6 space-y-5">
-          {section.fields.map((f) => <FieldInput key={f.id} f={f} value={answers[f.id]} onChange={(v) => set(f.id, v)} files={files} onFiles={onFiles} removeFile={(p) => { dirty.current = true; setFiles((x) => x.filter((y) => y.path !== p)); }} upload={upload} />)}
+      <section className="mg-card">
+        <p className="mg-eyebrow">Step {step + 1} of {FORM.length}</p>
+        <h2 style={{ fontSize: 22, marginTop: 4 }}>{section.title}</h2>
+        {section.intro && <p className="muted" style={{ margin: "4px 0 0" }}>{section.intro}</p>}
+        <div style={{ display: "flex", flexDirection: "column", gap: 22, marginTop: 20 }}>
+          {section.fields.map((f) => <FieldInput key={f.id} f={f} value={answers[f.id]} onChange={(v) => set(f.id, v)} files={files} onFiles={onFiles} removeFile={(p) => { dirty.current = true; setFiles((x) => x.filter((y) => y.path !== p)); }} upload={upload} readOnly={readOnly} />)}
         </div>
       </section>
 
-      <div className="flex items-center justify-between gap-3 mt-6 sticky bottom-0 bg-page/90 backdrop-blur py-4 border-t border-line">
-        <button className="btn-ghost" disabled={step === 0} onClick={() => { setStep(step - 1); window.scrollTo({ top: 0 }); }}>Back</button>
-        <span className="text-xs text-muted">{saved}</span>
+      <div className="mg-sticky">
+        <button className="mg-btn" disabled={step === 0} onClick={() => go(step - 1)}>Back</button>
+        <span className="muted" style={{ fontSize: 12 }}>{readOnly ? "Admin preview, not saved" : saved}</span>
         {step < FORM.length - 1
-          ? <button className="btn" onClick={() => { setStep(step + 1); window.scrollTo({ top: 0 }); }}>Next</button>
-          : <button className="btn" disabled={busy || readOnly} onClick={submit}>{busy ? "Sending…" : submittedAt ? "Update submission" : "Submit to Aisha"}</button>}
+          ? <button className="mg-btn primary" onClick={() => go(step + 1)}>Next</button>
+          : <button className="mg-btn primary" disabled={busy || readOnly} onClick={submit}>{busy ? "Sending…" : submittedAt ? "Update submission" : "Submit to Aisha"}</button>}
       </div>
     </div>
   );
 }
 
-function Label({ f, htmlFor }: { f: Field; htmlFor?: string }) {
+function Q({ f, htmlFor }: { f: Field; htmlFor?: string }) {
   return (
     <>
-      <label className="label !text-ink" htmlFor={htmlFor}>{f.label}{"required" in f && f.required && <span className="text-brand"> *</span>}</label>
-      {f.hint && <p className="text-xs text-muted -mt-1 mb-2">{f.hint}</p>}
+      <label className="mg-q" htmlFor={htmlFor}>{f.label}{"required" in f && f.required && <span className="req"> *</span>}</label>
+      {f.hint && <p className="mg-hint">{f.hint}</p>}
     </>
   );
 }
 
-function FieldInput({ f, value, onChange, files, onFiles, removeFile, upload }: {
+function Options({ f, value, onChange, readOnly }: { f: Extract<Field, { type: "chips" | "choice" | "select" }>; value: unknown; onChange: (v: unknown) => void; readOnly: boolean }) {
+  if (f.type !== "chips") {
+    const v = String(value ?? "");
+    return <div className="mg-opts">{f.options.map((o) => <button type="button" key={o} disabled={readOnly} className={`mg-opt ${v === o ? "on" : ""}`} onClick={() => onChange(v === o ? "" : o)}>{o}</button>)}</div>;
+  }
+  const arr = Array.isArray(value) ? (value as string[]) : [];
+  const custom = arr.filter((v) => !f.options.includes(v));
+  const toggle = (o: string) => {
+    if (arr.includes(o)) return onChange(arr.filter((x) => x !== o));
+    if (f.max && arr.length >= f.max) return onChange(f.max === 1 ? [o] : arr);
+    onChange([...arr, o]);
+  };
+  return (
+    <>
+      <div className="mg-opts">{f.options.map((o) => <button type="button" key={o} disabled={readOnly} className={`mg-opt ${arr.includes(o) ? "on" : ""}`} onClick={() => toggle(o)}>{o}</button>)}</div>
+      {f.other && <input className="mg-input" disabled={readOnly} placeholder="Something else? Type it here" defaultValue={custom.join(", ")}
+        onBlur={(e) => onChange([...arr.filter((v) => f.options.includes(v)), ...e.target.value.split(",").map((s) => s.trim()).filter(Boolean)])} />}
+      {f.max && <p className="mg-hint" style={{ margin: 0 }}>{arr.length}/{f.max} picked</p>}
+    </>
+  );
+}
+
+function FieldInput({ f, value, onChange, files, onFiles, removeFile, upload, readOnly }: {
   f: Field; value: unknown; onChange: (v: unknown) => void;
-  files: FileRef[]; onFiles: (l: FileList | null) => void; removeFile: (p: string) => void; upload: string | null;
+  files: FileRef[]; onFiles: (l: FileList | null) => void; removeFile: (p: string) => void; upload: string | null; readOnly: boolean;
 }) {
   const id = `f-${f.id}`;
   switch (f.type) {
     case "textarea":
-      return <div><Label f={f} htmlFor={id} /><textarea id={id} className="input" rows={f.rows ?? 3} placeholder={f.placeholder} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} /></div>;
+      return <div className="mg-field"><Q f={f} htmlFor={id} /><textarea id={id} className="mg-input" rows={f.rows ?? 3} placeholder={f.placeholder} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} readOnly={readOnly} /></div>;
     case "select":
-      return (
-        <div><Label f={f} htmlFor={id} />
-          <select id={id} className="input" value={String(value ?? "")} onChange={(e) => onChange(e.target.value)}>
-            <option value="">Choose…</option>{f.options.map((o) => <option key={o}>{o}</option>)}
-          </select>
-        </div>
-      );
-    case "chips": {
-      const arr = Array.isArray(value) ? (value as string[]) : [];
-      const custom = arr.filter((v) => !f.options.includes(v));
-      const toggle = (o: string) => onChange(arr.includes(o) ? arr.filter((x) => x !== o) : f.max && arr.length >= f.max ? arr : [...arr, o]);
-      return (
-        <div><Label f={f} />
-          <div className="flex flex-wrap gap-2">
-            {f.options.map((o) => (
-              <button type="button" key={o} onClick={() => toggle(o)} className={`rounded-full border px-3 py-1.5 text-sm ${arr.includes(o) ? "bg-brand border-brand text-white" : "border-line bg-field text-muted hover:text-ink"}`}>{o}</button>
-            ))}
-          </div>
-          {f.other && <input className="input mt-2" placeholder="Other (separate with commas)" defaultValue={custom.join(", ")}
-            onBlur={(e) => onChange([...arr.filter((v) => f.options.includes(v)), ...e.target.value.split(",").map((s) => s.trim()).filter(Boolean)])} />}
-          {f.max && <p className="text-xs text-muted mt-1">{arr.filter((v) => f.options.includes(v)).length}/{f.max} selected</p>}
-        </div>
-      );
-    }
+    case "choice":
+    case "chips":
+      return <div className="mg-field"><Q f={f} /><Options f={f} value={value} onChange={onChange} readOnly={readOnly} /></div>;
     case "repeat": {
       const rows = (Array.isArray(value) ? value : []) as Row[];
-      const update = (i: number, k: string, v: string) => onChange(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+      const update = (i: number, k: string, v: unknown) => onChange(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
       return (
-        <div className="space-y-4">
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {rows.map((r, i) => (
-            <div key={i} className="rounded-2xl border border-line bg-field/60 p-4">
-              <div className="flex items-center justify-between mb-3">
-                <p className="font-bold uppercase tracking-wider text-sm text-brand">{f.itemLabel} {i + 1}</p>
-                {rows.length > Math.max(f.min, 1) && <button type="button" className="text-xs text-muted hover:text-bad" onClick={() => onChange(rows.filter((_, j) => j !== i))}>Remove</button>}
+            <div key={i} className="mg-row">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span className="mg-eyebrow">{f.itemLabel} {i + 1}</span>
+                {rows.length > f.min && !readOnly && <button type="button" className="mg-btn sm" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => onChange(rows.filter((_, j) => j !== i))}>Remove</button>}
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {f.fields.map((sf) => (
-                  <div key={sf.id} className={sf.type === "textarea" || sf.id.startsWith("reason") || sf.id === "weakness" ? "sm:col-span-2" : ""}>
-                    <Label f={sf} htmlFor={`${f.id}-${i}-${sf.id}`} />
-                    {sf.type === "textarea"
-                      ? <textarea id={`${f.id}-${i}-${sf.id}`} className="input" rows={2} value={r[sf.id] ?? ""} onChange={(e) => update(i, sf.id, e.target.value)} />
-                      : <input id={`${f.id}-${i}-${sf.id}`} className="input" type={sf.type === "url" ? "url" : "text"} placeholder={"placeholder" in sf ? sf.placeholder : sf.type === "url" ? "https://" : undefined} value={r[sf.id] ?? ""} onChange={(e) => update(i, sf.id, e.target.value)} />}
+              <div className="mg-grid mg-g2">
+                {f.fields.filter((sf) => sf.type !== "chips").map((sf) => (
+                  <div key={sf.id} className="mg-field">
+                    <Q f={sf} htmlFor={`${f.id}-${i}-${sf.id}`} />
+                    <input id={`${f.id}-${i}-${sf.id}`} className="mg-input" readOnly={readOnly} placeholder={"placeholder" in sf ? sf.placeholder : undefined} value={String(r[sf.id] ?? "")} onChange={(e) => update(i, sf.id, e.target.value)} />
                   </div>
                 ))}
               </div>
+              {f.fields.filter((sf) => sf.type === "chips").map((sf) => (
+                <div key={sf.id} className="mg-field"><Q f={sf} /><Options f={sf as Extract<Field, { type: "chips" }>} value={r[sf.id]} onChange={(v) => update(i, sf.id, v)} readOnly={readOnly} /></div>
+              ))}
             </div>
           ))}
-          {rows.length < f.max && <button type="button" className="btn-ghost w-full" onClick={() => onChange([...rows, {}])}>+ Add {f.itemLabel.toLowerCase()}</button>}
+          {rows.length < f.max && !readOnly && <button type="button" className="mg-btn block" onClick={() => onChange([...rows, {}])}>+ Add {f.itemLabel.toLowerCase()}</button>}
         </div>
       );
     }
     case "files":
       return (
-        <div><Label f={f} />
-          <label className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line bg-field/60 py-8 cursor-pointer hover:border-brand text-center">
-            <span className="font-bold">Click to upload files</span><span className="text-xs text-muted">{f.hint}</span>
-            <input type="file" multiple className="hidden" onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
+        <div className="mg-field"><Q f={{ ...f, hint: undefined }} />
+          <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "26px 12px", border: "2px dashed var(--line)", borderRadius: 12, background: "var(--surface-2)", cursor: readOnly ? "default" : "pointer", textAlign: "center" }}>
+            <b>Tap to upload files</b><span className="mg-hint" style={{ margin: 0 }}>{f.hint}</span>
+            <input type="file" multiple hidden disabled={readOnly} onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
           </label>
-          {upload && <p className="text-sm text-highlight mt-2">{upload}</p>}
-          {files.length > 0 && <ul className="mt-3 space-y-1.5">{files.map((x) => (
-            <li key={x.path} className="flex items-center justify-between rounded-xl bg-field border border-line px-3 py-2 text-sm"><span className="truncate">📎 {x.name}</span><button type="button" className="text-xs text-muted hover:text-bad ml-3" onClick={() => removeFile(x.path)}>Remove</button></li>
+          {upload && <p className="mg-hint" style={{ margin: 0, color: "var(--amber)" }}>{upload}</p>}
+          {files.length > 0 && <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>{files.map((x) => (
+            <li key={x.path} className="mg-row" style={{ flexDirection: "row", justifyContent: "space-between", padding: "8px 12px" }}><span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>📎 {x.name}</span>{!readOnly && <button type="button" className="mg-btn" style={{ padding: "3px 9px", fontSize: 12 }} onClick={() => removeFile(x.path)}>Remove</button>}</li>
           ))}</ul>}
         </div>
       );
     default:
-      return <div><Label f={f} htmlFor={id} /><input id={id} className="input" type={f.type === "url" ? "url" : f.type === "email" ? "email" : "text"} placeholder={f.placeholder ?? (f.type === "url" ? "https://" : undefined)} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} /></div>;
+      return <div className="mg-field"><Q f={f} htmlFor={id} /><input id={id} className="mg-input" readOnly={readOnly} type={f.type === "email" ? "email" : "text"} placeholder={f.placeholder} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} /></div>;
   }
 }

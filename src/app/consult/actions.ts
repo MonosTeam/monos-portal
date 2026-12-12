@@ -2,14 +2,16 @@
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase-server";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
+import { requireUser } from "@/lib/data";
 import { requiredMissing, type Answers } from "@/lib/consult/config";
 import {
-  BUCKET, answersToHtml, meetingLine, paths, requireConsultClient, saveDraftFile, saveSubmission,
+  BUCKET, answersToHtml, getState, meetingLine, paths, requireConsultClient, saveDraftFile, saveState, saveSubmission,
   signedUrls, type Submission,
 } from "@/lib/consult/server";
 
 export async function saveDraft(slug: string, answers: Answers, files: Submission["files"]) {
-  await requireConsultClient(slug);
+  const { isAdmin } = await requireConsultClient(slug);
+  if (isAdmin) return { savedAt: new Date().toISOString() }; // admin preview never overwrites the client's answers
   await saveDraftFile(slug, answers, files);
   return { savedAt: new Date().toISOString() };
 }
@@ -52,4 +54,26 @@ ${answersToHtml(answers, linked)}
   }
   revalidatePath(`/consult/${slug}`);
   return { ok: true as const, emailed };
+}
+
+// The client signs by typing their full name. Stored with the time and their login email, then Aisha is notified.
+export async function signAgreement(slug: string, signedName: string) {
+  const { client, isAdmin } = await requireConsultClient(slug);
+  if (isAdmin) throw new Error("Admin preview: signing is disabled.");
+  if (signedName.trim().length < 3) throw new Error("Type your full name to sign.");
+  const { user } = await requireUser();
+  const state = await getState(slug);
+  if (!state.agreement?.ready) throw new Error("The agreement is not ready yet.");
+  if (state.agreement.signedAt) return { ok: true };
+  state.agreement = { ...state.agreement, signedName: signedName.trim().slice(0, 120), signedAt: new Date().toISOString(), signedEmail: user.email ?? undefined };
+  await saveState(slug, state);
+  try {
+    await sendEmail({
+      to: ADMIN_EMAIL,
+      subject: `Agreement signed: ${client.clientName}`,
+      html: `<p>${state.agreement.signedName} (${user.email}) signed “${state.agreement.title || "Service agreement"}” in the portal.</p><p>Next: set the payment amount and link in Admin &gt; Consultations.</p>`,
+    });
+  } catch (e) { console.error("[consult] sign notify failed", e); }
+  revalidatePath(`/consult/${slug}`, "layout");
+  return { ok: true };
 }
