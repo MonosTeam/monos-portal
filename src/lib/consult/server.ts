@@ -43,6 +43,7 @@ export type ConsultState = {
   tempPassword?: string; // admin-only (state.json is private, service-role only)
   agreement?: Agreement;
   payment?: Payment;
+  firstSeenAt?: string; // first time the client (not admin) opened their portal
 };
 // Stage 3: Aisha publishes the agreement after the consultation; the client reads it and signs by typing their name.
 export type Agreement = { ready?: boolean; title?: string; body?: string; fileUrl?: string; signedName?: string; signedAt?: string; signedEmail?: string };

@@ -1,5 +1,6 @@
 import { Montserrat } from "next/font/google";
-import { getDraft, getState, getSubmission, journey, requireConsultClient } from "@/lib/consult/server";
+import { getDraft, getState, getSubmission, journey, requireConsultClient, saveState } from "@/lib/consult/server";
+import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { requireUser } from "@/lib/data";
 import { ShellNav, TopTitle } from "./ShellNav";
 import "./mg.css";
@@ -14,6 +15,20 @@ export default async function ConsultLayout({ children, params }: { children: Re
   const { client: c, isAdmin } = await requireConsultClient(slug);
   const { user } = await requireUser();
   const [draft, sub, state] = await Promise.all([getDraft(slug), getSubmission(slug), getState(slug)]);
+  if (!isAdmin && !state.firstSeenAt) {
+    // First visit by the client: record it and tell Aisha (never emails the client).
+    state.firstSeenAt = new Date().toISOString();
+    try {
+      await saveState(slug, state);
+      await sendEmail({
+        to: ADMIN_EMAIL,
+        subject: `${c.clientName} has logged in to their portal`,
+        html: `<p><b>${c.clientName}</b> (${user.email ?? ""}) just opened their consultation portal for the first time.</p><p>You'll get another email when they submit the form.</p><p><a href="${process.env.NEXT_PUBLIC_SITE_URL || ""}/admin/consultations#${slug}">Open in admin</a></p>`,
+      });
+    } catch (e) {
+      console.error("[consult] first-visit alert failed", e);
+    }
+  }
   const stages = journey(c, state, !!sub, !!draft);
   const name = String(sub?.answers.full_name ?? draft?.answers.full_name ?? c.clientName);
   const business = String(sub?.answers.business_name ?? draft?.answers.business_name ?? "");
