@@ -60,11 +60,11 @@ export const CONSULT_CLIENTS: Record<string, ConsultClient> = {
 };
 
 const VALUES = ["Trust", "Quality", "Innovation", "Community", "Faith", "Family", "Luxury", "Affordability", "Sustainability", "Speed", "Craftsmanship", "Transparency", "Fun", "Boldness", "Care", "Heritage", "Excellence", "Inclusivity"];
-const CHANNELS = ["Instagram", "TikTok", "Facebook", "LinkedIn", "YouTube", "Snapchat", "Google / SEO", "Email / WhatsApp list", "Paid ads", "Influencers / UGC", "Events / pop-ups", "PR / press", "Word of mouth"];
-const TACTICS = ["Instagram posts", "Reels / TikToks", "Paid ads", "Influencers", "Word of mouth", "Events / pop-ups", "Email / WhatsApp", "Google / SEO", "Flyers / print", "Offers & discounts", "Nothing yet"];
+const CHANNELS = ["Instagram", "TikTok", "Facebook", "LinkedIn", "YouTube", "Snapchat", "Pinterest", "Google / SEO", "Google reviews", "Email / WhatsApp list", "Paid ads", "Influencers / UGC", "Events / pop-ups", "PR / press", "Print / flyers", "Word of mouth"];
+const TACTICS = ["Instagram posts", "Reels / TikToks", "YouTube", "Paid ads", "Influencers", "Word of mouth", "Reviews / testimonials", "Events / launches", "Pop-ups / markets", "Guerrilla / stunts", "Email / WhatsApp", "Google / SEO", "Flyers / print", "PR / press", "Offers & discounts", "Nothing yet"];
 const KPIS = ["Followers", "Engagement", "Reach / views", "Website traffic", "Leads / enquiries", "Bookings", "Sales / revenue", "Email subscribers", "Repeat customers", "Reviews"];
 
-// Kept short and mostly tap-to-answer: clients are time-poor. About 8 minutes.
+// Kept mostly tap-to-answer: clients are time-poor. About 10 minutes.
 export const FORM: Section[] = [
   {
     id: "about",
@@ -96,15 +96,29 @@ export const FORM: Section[] = [
   },
   {
     id: "audience",
-    title: "Audience & brand",
-    intro: "Who you're for and how you want to come across.",
+    title: "Audience",
+    intro: "Who you're for.",
     fields: [
       { type: "chips", id: "age_range", label: "Your customers' ages", options: ["Under 18", "18 to 24", "25 to 34", "35 to 44", "45 to 54", "55+"] },
       { type: "choice", id: "gender", label: "Mostly…", options: ["Women", "Men", "Mixed"] },
       { type: "chips", id: "customer_type", label: "Your ideal customers are…", hint: "Pick up to 3", max: 3, other: true, options: ["Families", "Young professionals", "Students", "Parents", "Business owners", "Faith communities", "Luxury buyers", "Budget-conscious", "Locals", "Tourists / visitors", "Corporate clients"] },
-      { type: "chips", id: "values", label: "Brand values", hint: "Pick up to 5", max: 5, options: VALUES },
+      { type: "chips", id: "buy_reasons", label: "Why do customers choose you?", hint: "Pick up to 3", max: 3, other: true, options: ["Quality", "Price", "Convenience / location", "Recommendations", "Experience / atmosphere", "Expertise", "Speed", "Trust / reputation", "Unique product", "Values they share"] },
+      { type: "chips", id: "objections", label: "What stops people buying?", hint: "Pick up to 3", max: 3, other: true, options: ["Price", "Don't know us yet", "Trust", "Timing", "Location", "Competitors cheaper", "Not sure what we offer", "Nothing, they love us"] },
+    ],
+  },
+  {
+    id: "brand",
+    title: "Brand strategy & identity",
+    intro: "How the brand should look, sound and feel, and what it stands for.",
+    fields: [
+      { type: "chips", id: "positioning", label: "Where should the brand sit in the market?", hint: "Pick 1", max: 1, required: true, options: ["Luxury / premium", "Affordable luxury", "Mid-market, great value", "Budget-friendly", "Niche specialist", "Disruptor / challenger"] },
       { type: "chips", id: "personality", label: "Your brand feels…", hint: "Pick up to 3", required: true, max: 3, options: ["Premium", "Friendly", "Bold", "Playful", "Trustworthy", "Expert", "Modern", "Traditional", "Warm", "Edgy", "Calm", "Inspiring"] },
-      { type: "chips", id: "assets_have", label: "What you already have", options: ["Logo", "Colours & fonts", "Brand guidelines", "Pro photos", "Video content", "Website", "Packaging", "Nothing yet"] },
+      { type: "chips", id: "values", label: "Brand values", hint: "Pick up to 5", max: 5, options: VALUES },
+      { type: "choice", id: "tone", label: "Tone of voice", options: ["Premium & refined", "Friendly & warm", "Bold & energetic", "Expert & authoritative", "Playful & fun", "Calm & caring", "Not sure yet"] },
+      { type: "chips", id: "visual_style", label: "Visual style you like", hint: "Pick up to 3", max: 3, options: ["Minimal & clean", "Bold & colourful", "Dark & luxurious", "Earthy & natural", "Soft & pastel", "Classic & timeless", "Street / urban", "Playful & illustrated"] },
+      { type: "chips", id: "assets_have", label: "What you already have", options: ["Logo", "Colours & fonts", "Brand guidelines", "Tagline / slogan", "Brand story", "Pro photos", "Video content", "Website", "Packaging / signage", "Nothing yet"] },
+      { type: "chips", id: "brand_needs", label: "What does the brand need most?", hint: "Pick up to 3", max: 3, required: true, options: ["New logo / identity", "Refresh the current look", "Clear positioning & message", "A brand story", "Tagline / slogan", "Consistent look across channels", "Packaging / signage", "Brand guidelines", "Name check / rename", "It's working, just grow it"] },
+      { type: "choice", id: "brand_feel_now", label: "How happy are you with the brand today?", options: ["Love it", "It's OK", "Needs work", "Starting from scratch"] },
       { type: "text", id: "usp", label: "What makes you different? (one line, optional)" },
     ],
   },
@@ -125,16 +139,41 @@ export const FORM: Section[] = [
   },
   {
     id: "marketing",
-    title: "Marketing & budget",
-    intro: "What's running today and what we can plan around.",
+    title: "Social & online",
+    intro: "Your online presence today. Keep it quick.",
     fields: [
       { type: "text", id: "website", label: "Website (if any)", placeholder: "https://" },
       { type: "text", id: "instagram", label: "Instagram", placeholder: "@handle" },
-      { type: "text", id: "tiktok", label: "TikTok / other social", placeholder: "@handle" },
+      { type: "text", id: "tiktok", label: "TikTok", placeholder: "@handle" },
+      { type: "text", id: "youtube", label: "YouTube / other", placeholder: "Channel link or @handle" },
       { type: "chips", id: "channels_now", label: "Channels you use now", options: CHANNELS },
-      { type: "choice", id: "budget", label: "Monthly marketing budget", required: true, options: ["Under £250", "£250 to £500", "£500 to £1k", "£1k to £2.5k", "£2.5k to £5k", "£5k+", "Not sure yet"] },
-      { type: "choice", id: "time", label: "Time you can give each week", options: ["Under 2 hours", "2 to 5 hours", "5+ hours", "Do it for me"] },
+      { type: "chips", id: "youtube_plans", label: "YouTube & long-form video", hint: "Pick any", options: ["Already posting", "Want to start", "Shorts only", "Podcast / interviews", "Tutorials / how-tos", "Behind the scenes", "Not for us"] },
       { type: "choice", id: "on_camera", label: "Happy to be on camera?", options: ["Yes", "Sometimes", "Prefer not", "Someone else will"] },
+    ],
+  },
+  {
+    id: "beyond_social",
+    title: "Reviews, offline & events",
+    intro: "Marketing beyond social media. Tap what you do now and what you'd like to try.",
+    fields: [
+      { type: "chips", id: "reviews_where", label: "Where do customers leave reviews?", options: ["Google", "Trustpilot", "Facebook", "TripAdvisor", "Checkatrade / Trustatrader", "Treatwell / Fresha", "Instagram comments / DMs", "We don't collect reviews yet"] },
+      { type: "choice", id: "reviews_count", label: "Roughly how many reviews do you have?", options: ["None yet", "Under 20", "20 to 100", "100 to 500", "500+"] },
+      { type: "chips", id: "testimonials", label: "Customer testimonials you could share", options: ["Written quotes", "Video testimonials", "Before & after", "Case studies", "Famous / notable customers", "Not yet"] },
+      { type: "chips", id: "offline_now", label: "Offline marketing you do now", options: ["Flyers / leaflets", "Posters / outdoor", "Local press / magazines", "Radio", "Business cards", "Shop window / signage", "Vehicle branding", "Sponsorships", "Networking", "Referral scheme", "Loyalty cards", "None yet"] },
+      { type: "chips", id: "guerrilla", label: "Guerrilla & stunt ideas you'd be up for", options: ["Street sampling / giveaways", "Pop-up stands", "Flash mobs / stunts", "Chalk / sticker / poster drops", "Collabs with local brands", "Mystery boxes", "Not for us"] },
+      { type: "chips", id: "events", label: "Events", hint: "Pick any", options: ["Launch event", "Grand opening", "VIP / influencer night", "Workshops / classes", "Markets / pop-ups", "Trade shows / expos", "Charity / community events", "Award entries", "We'd like help managing events"] },
+      { type: "chips", id: "pr_partnerships", label: "PR & partnerships", options: ["Press coverage", "Influencer partnerships", "Celebrity / ambassador", "Brand collaborations", "Corporate clients / B2B", "Community / charity partners", "Podcast guest spots"] },
+      { type: "choice", id: "launch_date_plan", label: "Any launch or big moment coming up?", options: ["In the next month", "In 1 to 3 months", "In 3 to 6 months", "Later this year", "Nothing planned"] },
+    ],
+  },
+  {
+    id: "budget",
+    title: "Budget & results",
+    intro: "What we can plan around.",
+    fields: [
+      { type: "choice", id: "budget", label: "Monthly marketing budget", required: true, options: ["Under £250", "£250 to £500", "£500 to £1k", "£1k to £2.5k", "£2.5k to £5k", "£5k+", "Not sure yet"] },
+      { type: "choice", id: "events_budget", label: "Budget for a launch or event (one-off)", options: ["None", "Under £500", "£500 to £2k", "£2k to £5k", "£5k+", "Not sure yet"] },
+      { type: "choice", id: "time", label: "Time you can give each week", options: ["Under 2 hours", "2 to 5 hours", "5+ hours", "Do it for me"] },
       { type: "chips", id: "kpis", label: "Results that matter most", hint: "Pick up to 3", max: 3, options: KPIS },
     ],
   },

@@ -14,7 +14,7 @@ export default async function FormPage({ params }: { params: Promise<{ slug: str
     <div style={{ maxWidth: 860, width: "100%" }}>
       <section className="mg-card" style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 240 }}>
-          <p className="mg-eyebrow">Before your consultation · about 8 minutes</p>
+          <p className="mg-eyebrow">Before your consultation · about 10 minutes</p>
           <p style={{ margin: "6px 0 0" }}>Mostly tap-to-answer. Please complete by <b>{due}</b>. It saves as you go, so you can stop and come back.</p>
         </div>
         {sub && <span className="mg-chip green">Submitted {fmtUK(sub.submittedAt, { day: "numeric", month: "short" })}</span>}
