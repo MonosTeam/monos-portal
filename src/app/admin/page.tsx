@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireAdmin, progressOf, gbp, type Stage } from "@/lib/data";
 import { createClientProject } from "./actions";
 import { PACKAGES, SALES_TARGET } from "@/lib/packages";
+import { CONSULT_CLIENTS, fmtUK } from "@/lib/consult/config";
+import { getDraft, getState, getSubmission } from "@/lib/consult/server";
 
 export default async function AdminHome() {
   const { supabase } = await requireAdmin();
@@ -18,6 +20,10 @@ export default async function AdminHome() {
   const collected = rows.reduce((s, r) => s + r.paid, 0);
   const today = new Date().toISOString().slice(0, 10);
   const daysLeft = Math.max(0, Math.ceil((new Date(SALES_TARGET.deadline).getTime() - Date.now()) / 86400000));
+  const consults = await Promise.all(Object.values(CONSULT_CLIENTS).filter((c) => c.slug !== "monos-test").map(async (c) => {
+    const [sub, draft, state] = await Promise.all([getSubmission(c.slug), getDraft(c.slug), getState(c.slug)]);
+    return { c, sub, draft, state };
+  }));
   const byPackage = Object.values(PACKAGES).map((p) => ({ name: p.name, count: rows.filter((r) => r.package_id === p.id).length }));
 
   return (
@@ -33,6 +39,27 @@ export default async function AdminHome() {
         <div className="card"><div className="text-sm text-muted">Booked</div><div className="text-3xl font-semibold">{gbp(booked)}</div></div>
         <div className="card"><div className="text-sm text-muted">Collected</div><div className="text-3xl font-semibold">{gbp(collected)}</div></div>
       </div>
+
+      {consults.length > 0 && (
+        <div className="card p-0 overflow-x-auto">
+          <div className="px-5 pt-4 pb-2 flex items-center justify-between"><h2 className="h2">Consultation clients</h2><Link href="/admin/consultations" className="text-sm text-brand">Open answers →</Link></div>
+          <table className="w-full text-sm">
+            <thead className="text-left text-muted border-b border-line">
+              <tr><th className="px-5 py-3 font-medium">Client</th><th className="px-3 font-medium">Meeting</th><th className="px-3 font-medium">Form</th><th className="px-3 font-medium">Login</th></tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {consults.map(({ c, sub, draft, state }) => (
+                <tr key={c.slug} className="hover:bg-page">
+                  <td className="px-5 py-3"><Link href={`/admin/consultations#${c.slug}`} className="font-medium hover:text-brand">{c.clientName}{(sub ?? draft)?.answers.business_name ? ` · ${String((sub ?? draft)!.answers.business_name)}` : ""}</Link><div className="text-muted">{c.businessLabel}</div></td>
+                  <td className="px-3 whitespace-nowrap">{fmtUK(c.meetingStartISO, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+                  <td className="px-3 whitespace-nowrap">{sub ? <span className="text-ok">✓ Submitted</span> : draft ? <span className="text-highlight">In progress</span> : "Not started"}</td>
+                  <td className="px-3 whitespace-nowrap">{state.email ? (state.invitedAt ? "Invited" : "Email set") : <span className="text-warn">Add email</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="card p-0 overflow-x-auto">
         <table className="w-full text-sm">

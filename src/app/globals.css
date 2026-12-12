@@ -60,3 +60,7 @@ body {
   body { background: #fff; }
   header, nav { display: none; }
 }
+
+/* Consultation answers rendered from the email HTML: keep them legible on the dark admin. */
+.consult-answers span[style] { color: var(--muted) !important; }
+.consult-answers a { color: var(--highlight); text-decoration: underline; }
