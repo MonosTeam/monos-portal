@@ -72,7 +72,7 @@ export function ConsultForm({ initialAnswers, initialFiles, submittedAt, backHre
     <section className="mg-card mg-lock" style={{ marginTop: 18 }}>
       <span className="ic" style={{ background: "var(--green)", color: "#fff", borderColor: "var(--green)" }}>✓</span>
       <h3 style={{ fontSize: 20 }}>Thank you, it&apos;s with Aisha</h3>
-      <p className="muted" style={{ margin: 0, maxWidth: 420 }}>Aisha will review everything before your consultation. You can update your answers any time before the call.</p>
+      <p className="muted" style={{ margin: 0, maxWidth: 420 }}>Aisha will review everything before your consultation. You can update your answers any time before the meeting.</p>
       <div style={{ display: "flex", gap: 10, marginTop: 8 }}><a href={backHref} className="mg-btn primary">Back to overview</a><button className="mg-btn" onClick={() => setDone(false)}>Edit answers</button></div>
     </section>
   );

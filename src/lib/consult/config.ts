@@ -22,6 +22,7 @@ export type ConsultClient = {
   meetingEndISO: string;
   meetingTitle: string;
   host: string;
+  location?: string; // in-person venue; empty means an online call
   locked: LockedSection[];
 };
 
@@ -35,6 +36,7 @@ export const CONSULT_CLIENTS: Record<string, ConsultClient> = {
     meetingEndISO: "2026-12-15T10:45:00Z",
     meetingTitle: "Brand & Marketing Consultation with Aisha Ansari",
     host: "Aisha Ansari, Founder & CEO, MONOS Group",
+    location: "Sofia Patisserie",
     locked: [
       { id: "brand-strategy", title: "Brand Strategy", blurb: "Positioning, brand pillars, messaging and tone of voice built from your answers.", unlocksWhen: "Unlocks after payment" },
       { id: "marketing-plan", title: "Marketing Plan & 90-Day Roadmap", blurb: "Channel priorities, campaigns, budget split and the KPIs we will track.", unlocksWhen: "Unlocks after payment" },

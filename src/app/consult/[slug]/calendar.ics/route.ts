@@ -9,8 +9,9 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MONOS Technology//Consultation//EN", "BEGIN:VEVENT",
     `UID:consult-${slug}@monostechnology.co.uk`, `DTSTAMP:${stamp(new Date().toISOString())}`,
     `DTSTART:${stamp(c.meetingStartISO)}`, `DTEND:${stamp(c.meetingEndISO)}`,
-    `SUMMARY:${c.meetingTitle}`, "DESCRIPTION:Your MONOS brand & marketing consultation. Meeting link in your portal.",
+    `SUMMARY:${c.meetingTitle}`, c.location ? `LOCATION:${c.location}` : "",
+    `DESCRIPTION:Your MONOS brand & marketing consultation${c.location ? ` at ${c.location}` : ""}. Details in your portal.`,
     "END:VEVENT", "END:VCALENDAR",
-  ].join("\r\n");
+  ].filter(Boolean).join("\r\n");
   return new Response(ics, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `attachment; filename="monos-consultation.ics"` } });
 }

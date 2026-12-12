@@ -84,7 +84,7 @@ export default async function ConsultationsAdmin() {
             <input type="hidden" name="slug" value={c.slug} />
             <p className="font-bold">Portal controls</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label className="label">Meeting link (Zoom, Meet, Teams…)</label><input name="meetingLink" className="input" defaultValue={state.meetingLink ?? ""} placeholder="https://" /></div>
+              <div><label className="label">Meeting or directions link (optional)</label><input name="meetingLink" className="input" defaultValue={state.meetingLink ?? ""} placeholder="https://" /></div>
               <div><label className="label">Note shown under the meeting</label><input name="meetingNote" className="input" defaultValue={state.meetingNote ?? ""} /></div>
             </div>
             {c.locked.map((l) => (

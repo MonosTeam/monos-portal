@@ -28,12 +28,13 @@ export default async function ConsultOverview({ params }: { params: Promise<{ sl
         <div className="mg-pills">
           <span className="mg-pill">{meetDay} at {fmtUK(c.meetingStartISO, { hour: "2-digit", minute: "2-digit" })}</span>
           <span className="mg-pill">{meetTime} (UK time)</span>
+          {c.location && <span className="mg-pill">At {c.location}</span>}
           <span className="mg-pill">With Aisha Ansari</span>
         </div>
         <div className="mg-stats">
           <div className="mg-stat"><div className="k">Form</div><div className="v">{sub ? "Done" : draft ? "Started" : "To do"}</div><div className="s">{sub ? "submitted" : `due ${fmtUK(c.formDueISO, { weekday: "short", hour: "numeric", hour12: true })}`}</div></div>
-          <div className="mg-stat"><div className="k">Call</div><div className="v num"><Countdown to={c.meetingStartISO} done="Done" /></div><div className="s">until we meet</div></div>
-          <div className="mg-stat"><div className="k">Agreement</div><div className="v">{a.signedAt ? "Signed" : a.ready ? "Ready" : "Next"}</div><div className="s">{a.signedAt ? fmtUK(a.signedAt, { day: "numeric", month: "short" }) : "after the call"}</div></div>
+          <div className="mg-stat"><div className="k">Meeting</div><div className="v num"><Countdown to={c.meetingStartISO} done="Done" /></div><div className="s">until we meet</div></div>
+          <div className="mg-stat"><div className="k">Agreement</div><div className="v">{a.signedAt ? "Signed" : a.ready ? "Ready" : "Next"}</div><div className="s">{a.signedAt ? fmtUK(a.signedAt, { day: "numeric", month: "short" }) : "after the meeting"}</div></div>
           <div className="mg-stat"><div className="k">Strategy</div><div className="v num">{unlocked}/{c.locked.length}</div><div className="s">sections unlocked</div></div>
         </div>
         {!sub && (
@@ -60,7 +61,7 @@ export default async function ConsultOverview({ params }: { params: Promise<{ sl
           <div className="mg-card-h"><h3>Next step</h3></div>
           {!sub ? (
             <>
-              <p style={{ margin: 0 }}>Complete your consultation form by <b>{due}</b> so Aisha can prepare your strategy before the call. It&apos;s mostly tap-to-answer and takes about 8 minutes.</p>
+              <p style={{ margin: 0 }}>Complete your consultation form by <b>{due}</b> so Aisha can prepare your strategy before the meeting. It&apos;s mostly tap-to-answer and takes about 8 minutes.</p>
               <Link href={`/consult/${slug}/form`} className="mg-btn primary lg block" style={{ marginTop: 16 }}>{draft ? "Continue your form" : "Start your form"}</Link>
             </>
           ) : next ? (
@@ -78,8 +79,8 @@ export default async function ConsultOverview({ params }: { params: Promise<{ sl
       <section className="mg-card">
         <div className="mg-card-h"><h3>How this portal works</h3></div>
         <div className="mg-grid mg-g3">
-          <div><p className="mg-eyebrow">Before the call</p><p style={{ margin: "6px 0 0" }}>Fill in the quick consultation form so Aisha arrives with ideas built around your business.</p></div>
-          <div><p className="mg-eyebrow">After the call</p><p style={{ margin: "6px 0 0" }}>Review and sign your agreement online, then complete payment securely from the Payment page.</p></div>
+          <div><p className="mg-eyebrow">Before the meeting</p><p style={{ margin: "6px 0 0" }}>Fill in the quick consultation form so Aisha arrives with ideas built around your business.</p></div>
+          <div><p className="mg-eyebrow">After the meeting</p><p style={{ margin: "6px 0 0" }}>Review and sign your agreement online, then complete payment securely from the Payment page.</p></div>
           <div><p className="mg-eyebrow">Your strategy</p><p style={{ margin: "6px 0 0" }}>Your brand strategy, marketing plan and content calendar unlock here as each one is delivered.</p></div>
         </div>
       </section>

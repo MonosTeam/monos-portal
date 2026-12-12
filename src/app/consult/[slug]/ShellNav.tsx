@@ -13,12 +13,12 @@ const ICONS: Record<string, React.ReactNode> = {
 const ITEMS = [
   { id: "overview", label: "Overview", path: "" },
   { id: "form", label: "Consultation form", path: "/form" },
-  { id: "meeting", label: "Consultation call", path: "/meeting" },
+  { id: "meeting", label: "Consultation meeting", path: "/meeting" },
   { id: "agreement", label: "Agreement", path: "/agreement" },
   { id: "payment", label: "Payment", path: "/payment" },
   { id: "strategy", label: "Your strategy", path: "/strategy" },
 ];
-export const TITLES: Record<string, string> = { "": "Overview", "/form": "Consultation form", "/meeting": "Consultation call", "/agreement": "Agreement", "/payment": "Payment", "/strategy": "Your strategy" };
+export const TITLES: Record<string, string> = { "": "Overview", "/form": "Consultation form", "/meeting": "Consultation meeting", "/agreement": "Agreement", "/payment": "Payment", "/strategy": "Your strategy" };
 
 export function ShellNav({ slug, stages }: { slug: string; stages: { id: string; state: "done" | "now" | "locked" }[] }) {
   const path = usePathname();

@@ -59,7 +59,7 @@ export function journey(c: ConsultClient, state: ConsultState, submitted: boolea
   const unlocked = c.locked.filter((l) => state.unlocked[l.id]).length;
   const list = [
     { id: "form", title: "Consultation form", href: `${base}/form`, done: submitted, open: true, detail: submitted ? "Submitted, thank you" : drafted ? "In progress, about 8 minutes" : "About 8 minutes" },
-    { id: "meeting", title: "Consultation call", href: `${base}/meeting`, done: meetingDone, open: true, detail: `${fmtUK(c.meetingStartISO, { weekday: "short", day: "numeric", month: "short" })}, ${fmtUK(c.meetingStartISO, { hour: "2-digit", minute: "2-digit" })}` },
+    { id: "meeting", title: "Consultation meeting", href: `${base}/meeting`, done: meetingDone, open: true, detail: `${fmtUK(c.meetingStartISO, { weekday: "short", day: "numeric", month: "short" })}, ${fmtUK(c.meetingStartISO, { hour: "2-digit", minute: "2-digit" })}${c.location ? ` at ${c.location}` : ""}` },
     { id: "agreement", title: "Agreement", href: `${base}/agreement`, done: !!a.signedAt, open: !!a.ready, detail: a.signedAt ? `Signed ${fmtUK(a.signedAt, { day: "numeric", month: "short" })}` : a.ready ? "Ready to sign" : "Unlocks after your consultation" },
     { id: "payment", title: "Payment", href: `${base}/payment`, done: !!p.paidAt, open: !!p.ready && !!a.signedAt, detail: p.paidAt ? "Paid, thank you" : p.ready && a.signedAt ? `${p.amount ?? ""} due`.trim() : "Unlocks once your agreement is signed" },
     { id: "strategy", title: "Your strategy", href: `${base}/strategy`, done: c.locked.length > 0 && unlocked === c.locked.length, open: unlocked > 0, detail: unlocked ? `${unlocked} of ${c.locked.length} sections ready` : "Unlocks after payment" },

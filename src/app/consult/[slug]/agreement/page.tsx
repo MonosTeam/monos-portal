@@ -9,7 +9,7 @@ export default async function AgreementPage({ params }: { params: Promise<{ slug
   const { slug } = await params;
   const { client: c, isAdmin } = await requireConsultClient(slug);
   const a = (await getState(slug)).agreement ?? {};
-  if (!a.ready) return <Locked title="Your agreement unlocks after your consultation" text="Once you and Aisha agree the plan on the call, your agreement will appear here to read and sign online. No printing or scanning." />;
+  if (!a.ready) return <Locked title="Your agreement unlocks after your consultation" text="Once you and Aisha agree the plan at your meeting, your agreement will appear here to read and sign online. No printing or scanning." />;
   return (
     <div className="mg-grid mg-gmain">
       <section className="mg-card">
