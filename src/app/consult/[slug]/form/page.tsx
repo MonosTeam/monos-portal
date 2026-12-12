@@ -9,7 +9,7 @@ export const metadata = { title: "Consultation form · MONOS" };
 
 export default async function FormPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const c = await requireConsultClient(slug);
+  const { client: c, isAdmin } = await requireConsultClient(slug);
   const [draft, sub] = await Promise.all([getDraft(slug), getSubmission(slug)]);
   const start = draft ?? sub;
   const due = `${fmtUK(c.formDueISO, { weekday: "long", day: "numeric", month: "long" })}, ${fmtUK(c.formDueISO, { hour: "numeric", hour12: true }).replace(" ", "")}`;
@@ -22,10 +22,11 @@ export default async function FormPage({ params }: { params: Promise<{ slug: str
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-8">
+        {isAdmin && <p className="card border-highlight/60 text-sm text-highlight mb-6">Admin view: you are seeing this as the client sees it. Nothing you type here is saved.</p>}
         <p className="text-xs font-bold tracking-[.2em] text-brand uppercase">Pre-meeting consultation form</p>
         <h1 className="h1 mt-2">Tell us everything</h1>
         <p className="text-muted mt-3">Please complete by <b className="text-ink">{due}</b>. Your answers save automatically, so you can leave and come back. Fields marked <span className="text-brand">*</span> are required.</p>
-        <ConsultForm initialAnswers={start?.answers ?? {}} initialFiles={start?.files ?? []} submittedAt={sub?.submittedAt ?? null} backHref={`/consult/${slug}`} />
+        <ConsultForm initialAnswers={start?.answers ?? {}} initialFiles={start?.files ?? []} submittedAt={sub?.submittedAt ?? null} backHref={`/consult/${slug}`} slug={slug} readOnly={isAdmin} />
       </main>
     </div>
   );

@@ -1,50 +1,30 @@
 "use server";
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase-server";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
-import { CONSULT_CLIENTS, requiredMissing, type Answers } from "@/lib/consult/config";
+import { requiredMissing, type Answers } from "@/lib/consult/config";
 import {
-  BUCKET, answersToHtml, checkLogin, endSession, meetingLine, paths, saveDraftFile, saveSubmission,
-  sessionSlug, signedUrls, startSession, type Submission,
+  BUCKET, answersToHtml, meetingLine, paths, requireConsultClient, saveDraftFile, saveSubmission,
+  signedUrls, type Submission,
 } from "@/lib/consult/server";
 
-export async function consultLogin(_: string | null, form: FormData): Promise<string | null> {
-  const client = checkLogin(String(form.get("login") ?? ""), String(form.get("code") ?? ""));
-  if (!client) return "That login or access code isn't right. Check your invitation and try again.";
-  await startSession(client.slug);
-  redirect(`/consult/${client.slug}`);
-}
-
-export async function consultLogout() {
-  await endSession();
-  redirect("/consult");
-}
-
-async function mySlug() {
-  const slug = await sessionSlug();
-  if (!slug) throw new Error("Your session has expired. Please sign in again.");
-  return slug;
-}
-
-export async function saveDraft(answers: Answers, files: Submission["files"]) {
-  const slug = await mySlug();
+export async function saveDraft(slug: string, answers: Answers, files: Submission["files"]) {
+  await requireConsultClient(slug);
   await saveDraftFile(slug, answers, files);
   return { savedAt: new Date().toISOString() };
 }
 
 // Browser uploads go straight to storage with a one-time signed URL, so no file passes through the server.
-export async function getUploadUrl(fileName: string) {
-  const slug = await mySlug();
+export async function getUploadUrl(slug: string, fileName: string) {
+  await requireConsultClient(slug);
   const path = `${paths.files(slug)}${Date.now()}-${fileName.replace(/[^\w.\-]/g, "_").slice(-80)}`;
   const { data, error } = await createServiceClient().storage.from(BUCKET).createSignedUploadUrl(path);
   if (error || !data) throw new Error(error?.message ?? "Upload not available");
   return { path, token: data.token };
 }
 
-export async function submitConsultation(answers: Answers, files: Submission["files"]) {
-  const slug = await mySlug();
-  const client = CONSULT_CLIENTS[slug];
+export async function submitConsultation(slug: string, answers: Answers, files: Submission["files"]) {
+  const { client } = await requireConsultClient(slug);
   const missing = requiredMissing(answers);
   if (missing.length) return { ok: false as const, missing };
 

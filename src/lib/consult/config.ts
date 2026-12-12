@@ -1,5 +1,5 @@
 // Brand & marketing consultation portals (one per client, e.g. Omar).
-// Shared by server and browser code: never put secrets here. The access code is stored only as a SHA-256 hash.
+// Shared by server and browser code: never put secrets here. Each client's login email lives in storage (state.json), set from /admin/consultations.
 
 export type Field =
   | { type: "text" | "url" | "email" | "number"; id: string; label: string; hint?: string; required?: boolean; placeholder?: string }
@@ -17,8 +17,6 @@ export type ConsultClient = {
   slug: string;
   clientName: string;
   businessLabel: string;
-  logins: string[]; // emails or client IDs that may sign in (lower case)
-  accessCodeSha256: string;
   formDueISO: string;
   meetingStartISO: string;
   meetingEndISO: string;
@@ -32,8 +30,6 @@ export const CONSULT_CLIENTS: Record<string, ConsultClient> = {
     slug: "omar",
     clientName: "Omar",
     businessLabel: "Brand & Marketing Consultation",
-    logins: ["omar"],
-    accessCodeSha256: "af8dfc5446c064152b173a7a0eea8d1e99ce2d885ef8da685bc43bf2e6d488c0",
     formDueISO: "2026-12-13T18:00:00Z", // Sun 13 Dec 2026, 6pm UK (GMT)
     meetingStartISO: "2026-12-15T10:00:00Z", // Tue 15 Dec 2026, 10:00 UK
     meetingEndISO: "2026-12-15T10:45:00Z",
@@ -52,8 +48,6 @@ export const CONSULT_CLIENTS: Record<string, ConsultClient> = {
     slug: "monos-test",
     clientName: "Test",
     businessLabel: "Brand & Marketing Consultation (TEST)",
-    logins: ["monos-test"],
-    accessCodeSha256: "63b9551c6b4503d3c9fcc8574f15f7900d2a91b1d498a21d5c81d3bccdae1e0b",
     formDueISO: "2026-12-13T18:00:00Z",
     meetingStartISO: "2026-12-15T10:00:00Z",
     meetingEndISO: "2026-12-15T10:45:00Z",

@@ -1,66 +1,35 @@
 import "server-only";
-import { createHash, createHmac, timingSafeEqual } from "crypto";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase-server";
+import { requireUser } from "@/lib/data";
 import { CONSULT_CLIENTS, FORM, type Answers, type ConsultClient, type Field, fmtUK } from "./config";
 
 // Consultation portals keep their data in the existing private "client-files" bucket
 // under consult/<slug>/, so they need no database migration and stay on the free tier.
 export const BUCKET = "client-files";
-const COOKIE = "monos_consult";
-const DAYS = 30;
 
-function secret() {
-  const s = process.env.CONSULT_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!s) throw new Error("No session secret configured");
-  return s;
+// Access: the client signs in to the normal portal (/login) with the email Aisha invited.
+// Their email is kept in consult/<slug>/state.json, so it can be set from the admin page without a redeploy.
+export async function requireConsultClient(slug: string) {
+  const c = CONSULT_CLIENTS[slug];
+  if (!c) redirect("/");
+  const { user, profile } = await requireUser();
+  const isAdmin = profile?.role === "admin";
+  if (!isAdmin) {
+    const state = await getState(slug);
+    if (!state.email || state.email !== (user.email ?? "").toLowerCase()) redirect("/");
+  }
+  return { client: c, isAdmin };
 }
 
-function sign(payload: string) {
-  return createHmac("sha256", secret()).update(payload).digest("base64url");
-}
-
-export function sha256(text: string) {
-  return createHash("sha256").update(text).digest("hex");
-}
-
-export function checkLogin(login: string, code: string): ConsultClient | null {
-  const id = login.trim().toLowerCase();
-  const hash = Buffer.from(sha256(code.trim().toUpperCase()));
-  for (const c of Object.values(CONSULT_CLIENTS)) {
-    const expected = Buffer.from(c.accessCodeSha256);
-    if ((c.logins.includes(id) || c.slug === id) && expected.length === hash.length && timingSafeEqual(expected, hash)) return c;
+// Which consultation portal (if any) belongs to this signed-in email.
+export async function consultSlugForEmail(email: string | undefined | null) {
+  if (!email) return null;
+  const e = email.toLowerCase();
+  for (const slug of Object.keys(CONSULT_CLIENTS)) {
+    if ((await getState(slug)).email === e) return slug;
   }
   return null;
-}
-
-export async function startSession(slug: string) {
-  const exp = Date.now() + DAYS * 864e5;
-  const payload = `${slug}.${exp}`;
-  (await cookies()).set(COOKIE, `${payload}.${sign(payload)}`, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: DAYS * 86400 });
-}
-
-export async function endSession() {
-  (await cookies()).delete(COOKIE);
-}
-
-export async function sessionSlug(): Promise<string | null> {
-  const raw = (await cookies()).get(COOKIE)?.value;
-  if (!raw) return null;
-  const [slug, exp, sig] = raw.split(".");
-  if (!slug || !exp || !sig) return null;
-  const good = Buffer.from(sign(`${slug}.${exp}`));
-  const given = Buffer.from(sig);
-  if (good.length !== given.length || !timingSafeEqual(good, given)) return null;
-  if (Number(exp) < Date.now() || !CONSULT_CLIENTS[slug]) return null;
-  return slug;
-}
-
-export async function requireConsultClient(slug: string): Promise<ConsultClient> {
-  const s = await sessionSlug();
-  if (!s || s !== slug) redirect("/consult");
-  return CONSULT_CLIENTS[slug];
 }
 
 // ---------- storage ----------
@@ -69,6 +38,8 @@ export type ConsultState = {
   content: Record<string, string>;
   meetingLink?: string;
   meetingNote?: string;
+  email?: string;
+  invitedAt?: string;
 };
 export type Submission = { submittedAt: string; answers: Answers; files: { path: string; name: string }[] };
 

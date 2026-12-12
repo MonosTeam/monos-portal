@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { fmtUK } from "@/lib/consult/config";
 import { getDraft, getState, getSubmission, requireConsultClient } from "@/lib/consult/server";
-import { consultLogout } from "../actions";
 import { Countdown } from "./Countdown";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +9,7 @@ export const metadata = { title: "Your consultation · MONOS" };
 
 export default async function ConsultDashboard({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const c = await requireConsultClient(slug);
+  const { client: c, isAdmin } = await requireConsultClient(slug);
   const [draft, sub, state] = await Promise.all([getDraft(slug), getSubmission(slug), getState(slug)]);
   const due = `${fmtUK(c.formDueISO, { weekday: "long", day: "numeric", month: "long" })}, ${fmtUK(c.formDueISO, { hour: "numeric", hour12: true }).replace(" ", "")}`;
   const meetDay = fmtUK(c.meetingStartISO, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -25,7 +24,7 @@ export default async function ConsultDashboard({ params }: { params: Promise<{ s
       <header className="border-b border-line bg-page/80 backdrop-blur">
         <div className="mx-auto max-w-5xl px-4 h-16 flex items-center justify-between">
           <Logo />
-          <form action={consultLogout}><button className="btn-ghost">Sign out</button></form>
+          <div className="flex items-center gap-2">{isAdmin && <a href="/admin/consultations" className="btn-ghost">Admin view</a>}<form action="/auth/signout" method="post"><button className="btn-ghost">Sign out</button></form></div>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8 space-y-6">

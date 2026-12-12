@@ -7,7 +7,7 @@ import { getUploadUrl, saveDraft, submitConsultation } from "../../actions";
 type FileRef = { path: string; name: string };
 type Row = Record<string, string>;
 
-export function ConsultForm({ initialAnswers, initialFiles, submittedAt, backHref }: { initialAnswers: Answers; initialFiles: FileRef[]; submittedAt: string | null; backHref: string }) {
+export function ConsultForm({ initialAnswers, initialFiles, submittedAt, backHref, slug, readOnly = false }: { initialAnswers: Answers; initialFiles: FileRef[]; submittedAt: string | null; backHref: string; slug: string; readOnly?: boolean }) {
   const [answers, setAnswers] = useState<Answers>(() => {
     const a = { ...initialAnswers };
     for (const s of FORM) for (const f of s.fields) if (f.type === "repeat" && !Array.isArray(a[f.id])) a[f.id] = Array.from({ length: Math.max(f.min, 1) }, () => ({}));
@@ -26,24 +26,24 @@ export function ConsultForm({ initialAnswers, initialFiles, submittedAt, backHre
   function set(id: string, v: unknown) { dirty.current = true; setAnswers((a) => ({ ...a, [id]: v })); }
 
   useEffect(() => {
-    if (!dirty.current) return;
+    if (!dirty.current || readOnly) return;
     setSaved("Saving…");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
-      try { await saveDraft(answers, files); setSaved(`Saved ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`); }
+      try { await saveDraft(slug, answers, files); setSaved(`Saved ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`); }
       catch { setSaved("Not saved, check your connection"); }
     }, 1500);
-  }, [answers, files]);
+  }, [answers, files, slug, readOnly]);
 
   async function onFiles(list: FileList | null) {
-    if (!list?.length) return;
+    if (!list?.length || readOnly) return;
     const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
     const added: FileRef[] = [];
     for (const file of Array.from(list)) {
       if (file.size > 50 * 1024 * 1024) { setUpload(`${file.name} is over 50MB. Please share it as a link instead.`); continue; }
       setUpload(`Uploading ${file.name}…`);
       try {
-        const { path, token } = await getUploadUrl(file.name);
+        const { path, token } = await getUploadUrl(slug, file.name);
         const { error } = await sb.storage.from("client-files").uploadToSignedUrl(path, token, file);
         if (error) throw error;
         added.push({ path, name: file.name });
@@ -60,7 +60,7 @@ export function ConsultForm({ initialAnswers, initialFiles, submittedAt, backHre
     if (m.length) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     setBusy(true);
     try {
-      const r = await submitConsultation(answers, files);
+      const r = await submitConsultation(slug, answers, files);
       if (!r.ok) setMissing(r.missing); else { setDone("ok"); setSaved("Submitted"); window.scrollTo({ top: 0, behavior: "smooth" }); }
     } catch (e) { setMissing([(e as Error).message]); }
     setBusy(false);
@@ -108,7 +108,7 @@ export function ConsultForm({ initialAnswers, initialFiles, submittedAt, backHre
         <span className="text-xs text-muted">{saved}</span>
         {step < FORM.length - 1
           ? <button className="btn" onClick={() => { setStep(step + 1); window.scrollTo({ top: 0 }); }}>Next</button>
-          : <button className="btn" disabled={busy} onClick={submit}>{busy ? "Sending…" : submittedAt ? "Update submission" : "Submit to Aisha"}</button>}
+          : <button className="btn" disabled={busy || readOnly} onClick={submit}>{busy ? "Sending…" : submittedAt ? "Update submission" : "Submit to Aisha"}</button>}
       </div>
     </div>
   );

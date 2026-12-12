@@ -4,7 +4,7 @@ const stamp = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
 export async function GET(_: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const c = await requireConsultClient(slug);
+  const { client: c } = await requireConsultClient(slug);
   const ics = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MONOS Technology//Consultation//EN", "BEGIN:VEVENT",
     `UID:consult-${slug}@monostechnology.co.uk`, `DTSTAMP:${stamp(new Date().toISOString())}`,
