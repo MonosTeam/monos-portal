@@ -49,7 +49,7 @@ export default async function ConsultationsAdmin() {
             <div>
               <h2 className="font-display uppercase text-2xl tracking-wide">{c.clientName}{shown?.answers.business_name ? ` · ${String(shown.answers.business_name)}` : ""}</h2>
               <p className="text-sm text-muted">Meeting: {meetingLine(c)} · Form due {fmtUK(c.formDueISO, { weekday: "short", day: "numeric", month: "short", hour: "numeric", hour12: true })}</p>
-              <p className="text-sm text-muted">Login: {state.email ? <b className="text-ink">{state.email}</b> : <span className="text-warn">no email yet</span>}{state.loginCreatedAt ? ` · login created ${fmtUK(state.loginCreatedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}</p>
+              <p className="text-sm text-muted">Login: {state.email ? <b className="text-ink">{state.email}</b> : <span className="text-warn">no email yet</span>}{state.loginCreatedAt ? ` · login created ${fmtUK(state.loginCreatedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}{state.firstSeenAt ? ` · first logged in ${fmtUK(state.firstSeenAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : state.loginCreatedAt ? " · not logged in yet" : ""}</p>
             </div>
             <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${sub ? "bg-ok/15 text-ok" : draft ? "bg-highlight/15 text-highlight" : "bg-field text-muted"}`}>
               {sub ? `Submitted ${fmtUK(sub.submittedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : draft ? `Draft saved ${fmtUK(draft.savedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Not started"}
